@@ -80,6 +80,30 @@ final class PatchReconstructorTests: XCTestCase {
         XCTAssertEqual(Array(originalLines[2..<9]), Array(modifiedLines[2..<9]))
     }
 
+    func testHeadBlobRestoresLeadingMiddleAndTrailingContextAcrossShiftedHunks() throws {
+        let patch = """
+            @@ -2,2 +2,3 @@
+             context
+            +inserted
+             shared
+            @@ -8,2 +9,1 @@
+            -deleted
+             end context
+            """
+        let reconstruction = PatchReconstructor.reconstruct(patch: patch)
+        let head = "start\r\ncontext\r\ninserted\r\nshared\r\n\r\nfive\r\nsix\r\nseven\r\nend context\r\ntail\r\n"
+        let full = try XCTUnwrap(reconstruction.restoringContext(from: head, additions: 1, deletions: 1))
+
+        XCTAssertEqual(full.original, "start\ncontext\nshared\n\nfive\nsix\nseven\ndeleted\nend context\ntail\n")
+        XCTAssertEqual(full.modified, "start\ncontext\ninserted\nshared\n\nfive\nsix\nseven\nend context\ntail\n")
+        XCTAssertEqual(full.commentableOriginalLines, [2, 3, 8, 9])
+        XCTAssertEqual(full.commentableModifiedLines, [2, 3, 4, 9])
+        XCTAssertEqual(full.rows, reconstruction.rows)
+        XCTAssertEqual(full.firstChangedLine, reconstruction.firstChangedLine)
+        XCTAssertNil(reconstruction.restoringContext(from: "wrong blob", additions: 1, deletions: 1))
+        XCTAssertNil(reconstruction.restoringContext(from: head, additions: 2, deletions: 1))
+    }
+
     func testNoNewlineMarkerIsIgnored() {
         let patch = """
             @@ -1,1 +1,1 @@

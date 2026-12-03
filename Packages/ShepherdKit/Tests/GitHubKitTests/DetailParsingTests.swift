@@ -6,6 +6,25 @@ import XCTest
 final class DetailParsingTests: XCTestCase {
     private let repo = RepoRef(owner: "schnaq", name: "review")
 
+    func testDiffContextReadsTheRawBlobAndReusesItOffline() async throws {
+        let sha = String(repeating: "a", count: 40)
+        let transport = MockTransport()
+        let path = "/repos/schnaq/review/git/blobs/\(sha)"
+        await transport.route(path, HTTPResponse(statusCode: 200, body: Data("unchanged line\n".utf8)))
+        let cache = InMemoryConditionalCache()
+        let client = GitHubClient.makeForTesting(transport: transport, cache: cache)
+        let offline = GitHubClient.makeForTesting(transport: MockTransport(), cache: cache)
+
+        let fromGitHub = try await client.diffContext(repo: repo, blobSHA: sha)
+        let fromCache = try await offline.diffContext(repo: repo, blobSHA: sha)
+        let request = await transport.onlyRequest()
+        XCTAssertEqual(fromGitHub, "unchanged line\n")
+        XCTAssertEqual(fromCache, fromGitHub)
+        XCTAssertEqual(request?.method, "GET")
+        XCTAssertEqual(request?.url.path, path)
+        XCTAssertEqual(request?.headers["Accept"], "application/vnd.github.raw+json")
+    }
+
     /// Wires up every endpoint a detail fetch touches. The most specific URL fragments are
     /// registered first, because the mock matches in registration order.
     private func makeTransport() async throws -> MockTransport {

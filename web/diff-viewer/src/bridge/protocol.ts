@@ -79,6 +79,10 @@ export interface LoadFileMessage {
   readonly commentableLines?: CommentableLines;
   /** What a screen reader calls each pane; see ``PaneLabels``. Optional and additive. */
   readonly paneLabels?: PaneLabels;
+  /** Localized label for folded lines that the patch does not contain. */
+  readonly missingContextLabel?: string;
+  /** Restore scroll and selection when adding context to the same diff. */
+  readonly preserveViewState?: boolean;
 }
 
 export interface SetThemeMessage {
@@ -563,8 +567,6 @@ export function parseInbound(value: unknown): ParseResult<InboundMessage> {
         mode: msg['mode'],
         wrap: msg['wrap'],
       } as const;
-      // Two optional fields, so the message is built up rather than returned early: both are
-      // additive, and a payload carrying neither is still the valid v1 message it always was.
       let message: LoadFileMessage = base;
       const rawCommentable = msg['commentableLines'];
       if (rawCommentable !== undefined && rawCommentable !== null) {
@@ -577,6 +579,16 @@ export function parseInbound(value: unknown): ParseResult<InboundMessage> {
         const paneLabels = parsePaneLabels(rawLabels, 'loadFile.paneLabels');
         if (!paneLabels.ok) return fail(paneLabels.error);
         message = { ...message, paneLabels: paneLabels.value };
+      }
+      const missingContextLabel = msg['missingContextLabel'];
+      if (missingContextLabel !== undefined && missingContextLabel !== null) {
+        if (!isString(missingContextLabel)) return fail('loadFile.missingContextLabel: expected string');
+        message = { ...message, missingContextLabel };
+      }
+      const preserveViewState = msg['preserveViewState'];
+      if (preserveViewState !== undefined && preserveViewState !== null) {
+        if (!isBoolean(preserveViewState)) return fail('loadFile.preserveViewState: expected boolean');
+        message = { ...message, preserveViewState };
       }
       return ok(message);
     }

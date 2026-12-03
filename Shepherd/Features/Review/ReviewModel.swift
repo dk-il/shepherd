@@ -1343,17 +1343,57 @@ final class ReviewModel {
         return value
     }
 
-    /// The reconstructed left/right documents for the selected file.
+    struct DiffContextRequest: Hashable {
+        let repo: RepoRef
+        let path: String
+        let blobSHA: String
+        let patch: String
+        let additions: Int
+        let deletions: Int
+    }
+
+    private var fullDiffContext: (request: DiffContextRequest, documents: PatchReconstructor.Reconstruction)?
+
+    var diffContextRequest: DiffContextRequest? {
+        guard roundView == .all, let detail, let file = currentFile,
+              file.status == .modified || file.status == .renamed,
+              let patch = file.patch, !patch.isEmpty, let blobSHA = file.blobSha
+        else { return nil }
+        return DiffContextRequest(
+            repo: detail.repo, path: file.path, blobSHA: blobSHA, patch: patch,
+            additions: file.additions, deletions: file.deletions
+        )
+    }
+
+    func loadDiffContext(for request: DiffContextRequest) async {
+        guard request == diffContextRequest, request != fullDiffContext?.request,
+              let reconstruction = selectedReconstruction
+        else { return }
+        let restore = { (head: String) in
+            reconstruction.restoringContext(from: head, additions: request.additions, deletions: request.deletions)
+        }
+        let head = try? await session.github.diffContext(repo: request.repo, blobSHA: request.blobSHA)
+        guard let documents = head.flatMap(restore), !Task.isCancelled, request == diffContextRequest else { return }
+        fullDiffContext = (request, documents)
+    }
+
+    /// The left/right documents for the selected file, with cached context when available.
     var selectedContent: DiffViewerContent? {
         guard let file = selectedFile,
               let reconstruction = selectedReconstruction
         else { return nil }
+        let request = diffContextRequest
+        let full = fullDiffContext.flatMap { $0.request == request ? $0.documents : nil }
+        let hasPadding = (reconstruction.commentableOriginalLines.max() ?? 0) > reconstruction.commentableOriginalLines.count
+            || (reconstruction.commentableModifiedLines.max() ?? 0) > reconstruction.commentableModifiedLines.count
         return DiffViewerContent(
             path: file.path,
             language: MonacoLanguage.id(for: file),
-            original: reconstruction.original,
-            modified: reconstruction.modified,
-            commentableLines: commentableLines(in: reconstruction)
+            original: full?.original ?? reconstruction.original,
+            modified: full?.modified ?? reconstruction.modified,
+            commentableLines: commentableLines(in: reconstruction),
+            missingContextLabel: full == nil && hasPadding ? String(localized: "Unchanged lines unavailable") : nil,
+            context: request.map { full == nil ? .patch($0.patch) : .full($0.patch) }
         )
     }
 

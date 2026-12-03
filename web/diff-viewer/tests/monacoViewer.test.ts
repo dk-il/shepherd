@@ -63,6 +63,7 @@ interface FakeCodeEditor {
   keyHandler: ((event: unknown) => void) | null;
   onKeyDown(handler: (event: unknown) => void): void;
   focused: boolean;
+  hasTextFocus(): boolean;
   focus(): void;
   /** Where the cursor is, which is what the keyboard comment path reads. */
   position: { lineNumber: number } | null;
@@ -120,6 +121,7 @@ function makeCodeEditor(): FakeCodeEditor {
       editor.keyHandler = handler;
     },
     focused: false,
+    hasTextFocus: () => editor.focused,
     focus: () => {
       editor.focused = true;
     },
@@ -201,6 +203,8 @@ vi.mock('monaco-editor/editor/editor.api', () => {
           modifiedEditor.model = models === null ? null : models.modified;
         },
         getLineChanges: () => lineChanges,
+        saveViewState: () => null,
+        restoreViewState: () => undefined,
         dispose: () => undefined,
       };
     },

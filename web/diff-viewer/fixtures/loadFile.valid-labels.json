@@ -7,6 +7,7 @@
   "modified": "func submit() async {\n}\n",
   "mode": "sideBySide",
   "wrap": false,
+  "preserveViewState": true,
   "paneLabels": {
     "left": "Original, ReviewModel.swift",
     "right": "Changed, ReviewModel.swift"

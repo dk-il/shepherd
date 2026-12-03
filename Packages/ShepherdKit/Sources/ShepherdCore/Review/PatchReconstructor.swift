@@ -3,9 +3,8 @@ import Foundation
 /// Rebuilds the two sides of a diff from GitHub's unified patch.
 ///
 /// Monaco's diff editor wants two *documents*, but GitHub's `/pulls/{n}/files` endpoint only
-/// returns the unified hunks — the file's untouched regions are never sent. Fetching whole
-/// blobs for both sides would mean two extra API calls per file and would break offline
-/// review (ADR 0006), so Shepherd reconstructs both sides from the patch instead:
+/// returns the unified hunks. Shepherd reconstructs both sides from the patch for offline
+/// review (ADR 0006):
 ///
 /// - context lines (`" "`) go into **both** documents,
 /// - `-` lines only into the original, `+` lines only into the modified,
@@ -55,6 +54,51 @@ public enum PatchReconstructor {
         /// - Parameter side: Which document to ask about.
         public func commentableLines(on side: DiffSide) -> Set<Int> {
             side == .left ? commentableOriginalLines : commentableModifiedLines
+        }
+
+        /// Restore omitted context from the head blob without changing the review anchors.
+        /// The omitted text is shared by both sides. The patch still supplies all deletions.
+        public func restoringContext(from head: String, additions: Int, deletions: Int) -> Self? {
+            let modified = head.replacingOccurrences(of: "\r\n", with: "\n")
+            var headLines = modified.components(separatedBy: "\n")
+            let endsWithNewline = headLines.last == "" && !modified.isEmpty
+            if headLines.last == "" { headLines.removeLast() }
+
+            var baseLines: [String] = []
+            var headOffset = 0
+            var added = 0
+            var removed = 0
+            for case .line(let row) in rows {
+                let nextHeadOffset = row.headLine - 1
+                let gap = nextHeadOffset - headOffset
+                guard gap >= 0, nextHeadOffset <= headLines.count,
+                      row.baseLine - 1 - baseLines.count == gap
+                else { return nil }
+                baseLines.append(contentsOf: headLines[headOffset..<nextHeadOffset])
+                headOffset = nextHeadOffset
+
+                switch row.kind {
+                case .removed:
+                    baseLines.append(row.text)
+                    removed += 1
+                case .added, .context:
+                    guard headOffset < headLines.count, headLines[headOffset] == row.text else { return nil }
+                    headOffset += 1
+                    if row.kind == .context {
+                        baseLines.append(row.text)
+                    } else {
+                        added += 1
+                    }
+                }
+            }
+            guard added == additions, removed == deletions, added + removed > 0 else { return nil }
+            baseLines.append(contentsOf: headLines[headOffset...])
+            if endsWithNewline { baseLines.append("") }
+
+            var full = self
+            full.original = baseLines.joined(separator: "\n")
+            full.modified = modified
+            return full
         }
     }
 

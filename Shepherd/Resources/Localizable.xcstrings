@@ -14653,6 +14653,16 @@
         }
       }
     },
+    "Unchanged lines unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unveränderte Zeilen nicht verfügbar"
+          }
+        }
+      }
+    },
     "Unknown state": {
       "localizations": {
         "de": {

@@ -7,6 +7,7 @@
   "modified": "CREATE TABLE etags (\n  key TEXT PRIMARY KEY\n);\n-- keyed by normalised URL\nCREATE INDEX idx_etags_storedAt ON etags(storedAt);\n",
   "mode": "sideBySide",
   "wrap": false,
+  "missingContextLabel": "Unchanged lines unavailable",
   "commentableLines": {
     "left": [1, 2, 3, 4],
     "right": [1, 2, 3, 4, 5]

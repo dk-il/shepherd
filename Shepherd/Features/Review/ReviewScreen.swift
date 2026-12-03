@@ -343,6 +343,7 @@ struct ReviewScreen: View {
                 onExit: { isFileListFocused = true }
             )
         } else if !usesNativeList, let content = model.selectedContent {
+            let contextRequest = model.diffContextRequest
             DiffViewerView(
                 content: content,
                 mode: model.settings.diffUsesInlineMode ? .inline : .sideBySide,
@@ -370,6 +371,10 @@ struct ReviewScreen: View {
                     }
                 }
             )
+            .task(id: contextRequest) {
+                guard let contextRequest else { return }
+                await model.loadDiffContext(for: contextRequest)
+            }
         } else if let path = model.selectedPath {
             DiffUnavailableView(path: path)
         } else {

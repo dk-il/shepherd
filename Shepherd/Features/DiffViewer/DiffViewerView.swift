@@ -310,13 +310,20 @@ struct DiffViewerView: NSViewRepresentable {
                 send(.setAccessibility(screenReader: view.screenReader))
             }
             if sentContent != view.content || sentMode != view.mode || sentWrap != view.wrap {
+                let contextArrived: Bool
+                if case .full(let patch) = view.content.context {
+                    contextArrived = sentContent?.context == .patch(patch)
+                        && sentContent?.path == view.content.path && sentMode == view.mode && sentWrap == view.wrap
+                } else {
+                    contextArrived = false
+                }
                 sentContent = view.content
                 sentMode = view.mode
                 sentWrap = view.wrap
                 // A newly loaded file starts with no zones, so the snapshots must be re-sent.
                 sentThreads = nil
                 sentDrafts = nil
-                sentRevealLine = nil
+                if !contextArrived { sentRevealLine = nil }
                 send(.loadFile(
                     DiffViewerCommand.LoadFile(
                         path: view.content.path,
@@ -326,7 +333,9 @@ struct DiffViewerView: NSViewRepresentable {
                         mode: view.mode,
                         wrap: view.wrap,
                         commentableLines: view.content.commentableLines,
-                        paneLabels: DiffViewerView.paneLabels(for: view.content.path)
+                        paneLabels: DiffViewerView.paneLabels(for: view.content.path),
+                        missingContextLabel: view.content.missingContextLabel,
+                        preserveViewState: contextArrived ? true : nil
                     )
                 ))
             }

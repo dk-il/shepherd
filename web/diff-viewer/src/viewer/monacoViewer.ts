@@ -160,20 +160,7 @@ export class MonacoDiffViewer implements ViewerPort {
       // Word-level (inner-line) diffs.
       diffAlgorithm: 'advanced',
       ignoreTrimWhitespace: false,
-      // Fold the regions GitHub never sent. `/pulls/{n}/files` returns three context lines
-      // per hunk and nothing else, so `PatchReconstructor` pads the gaps with empty lines on
-      // both sides to keep Monaco's line numbers equal to GitHub's — comments are anchored by
-      // absolute line number. Those blanks are what a reviewer scrolls through between hunks,
-      // and on a file like `Localizable.xcstrings` there are hundreds of them.
-      //
-      // Monaco's own defaults are left alone, and `contextLineCount` in particular must stay at
-      // 3: the patch only *has* three real context lines at each hunk edge, so a larger value
-      // would reveal padding as though it were content.
-      //
-      // Honest about what it does not fix: the widget says "N hidden lines", and expanding one
-      // shows N blank rows rather than the file's real text, because the app never received it.
-      // Folding them is the improvement; the app cannot fill them without two extra blob
-      // fetches per file, which ADR 0006 rules out for offline review.
+      // Fold unchanged text and any padding in a patch-only diff.
       hideUnchangedRegions: { enabled: true },
       diffWordWrap: 'off',
       folding: false,
@@ -200,6 +187,18 @@ export class MonacoDiffViewer implements ViewerPort {
   // -- ViewerPort ----------------------------------------------------------------------------
 
   loadFile(message: LoadFileMessage): void {
+    const modifiedURI = this.modelURI('modified', message.path);
+    const viewState = message.preserveViewState ? this.diffEditor.saveViewState() : null;
+    const focusedEditor = message.preserveViewState
+      ? [this.editorFor('right'), this.diffEditor.getOriginalEditor()].find((editor) => editor.hasTextFocus())
+      : undefined;
+    const missingContext = message.missingContextLabel;
+    this.container.classList.toggle('shepherd-missing-context', missingContext !== undefined);
+    if (missingContext !== undefined) {
+      this.container.style.setProperty('--sh-missing-context-label', JSON.stringify(missingContext));
+    } else {
+      this.container.style.removeProperty('--sh-missing-context-label');
+    }
     this.unmountAll();
     this.threadStore.clear();
     this.draftStore.clear();
@@ -235,8 +234,12 @@ export class MonacoDiffViewer implements ViewerPort {
     });
 
     this.originalModel = monaco.editor.createModel(message.original, language, this.modelURI('original', message.path));
-    this.modifiedModel = monaco.editor.createModel(message.modified, language, this.modelURI('modified', message.path));
+    this.modifiedModel = monaco.editor.createModel(message.modified, language, modifiedURI);
     this.diffEditor.setModel({ original: this.originalModel, modified: this.modifiedModel });
+    if (viewState !== null) {
+      // Scroll and selection survive a context refresh, while Monaco recomputes its folds.
+      this.diffEditor.restoreViewState({ original: viewState.original, modified: viewState.modified });
+    }
 
     // After the models, because a pane's aria label names the file the pane is showing and the
     // model is what makes that true. Absent, Monaco keeps its own default, which is the same
@@ -246,6 +249,7 @@ export class MonacoDiffViewer implements ViewerPort {
       this.editorFor('left').updateOptions({ ariaLabel: labels.left });
       this.editorFor('right').updateOptions({ ariaLabel: labels.right });
     }
+    focusedEditor?.focus();
   }
 
   setTheme(message: SetThemeMessage): void {

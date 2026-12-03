@@ -404,6 +404,10 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
         var commentableLines: BridgeCommentableLines?
         /// What a screen reader calls each pane, or `nil` to leave Monaco's own default.
         var paneLabels: BridgePaneLabels?
+        /// Localized label for folded lines that the patch does not contain.
+        var missingContextLabel: String?
+        /// Restore scroll and selection when replacing a patch with the same diff's full context.
+        var preserveViewState: Bool?
 
         /// Creates a payload.
         init(
@@ -414,7 +418,9 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
             mode: BridgeDiffMode,
             wrap: Bool,
             commentableLines: BridgeCommentableLines? = nil,
-            paneLabels: BridgePaneLabels? = nil
+            paneLabels: BridgePaneLabels? = nil,
+            missingContextLabel: String? = nil,
+            preserveViewState: Bool? = nil
         ) {
             self.path = path
             self.language = language
@@ -424,6 +430,8 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
             self.wrap = wrap
             self.commentableLines = commentableLines
             self.paneLabels = paneLabels
+            self.missingContextLabel = missingContextLabel
+            self.preserveViewState = preserveViewState
         }
     }
 
@@ -480,6 +488,7 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey {
         case v, type
         case path, language, original, modified, mode, wrap, commentableLines, paneLabels
+        case missingContextLabel, preserveViewState
         case locale, strings
         case theme, fontSize
         case threads, comments
@@ -511,7 +520,9 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
                     paneLabels: try container.decodeIfPresent(
                         BridgePaneLabels.self,
                         forKey: .paneLabels
-                    )
+                    ),
+                    missingContextLabel: try container.decodeIfPresent(String.self, forKey: .missingContextLabel),
+                    preserveViewState: try container.decodeIfPresent(Bool.self, forKey: .preserveViewState)
                 )
             )
         case "setTheme":
@@ -572,6 +583,8 @@ enum DiffViewerCommand: Hashable, Sendable, Codable {
             try container.encode(payload.wrap, forKey: .wrap)
             try container.encodeIfPresent(payload.commentableLines, forKey: .commentableLines)
             try container.encodeIfPresent(payload.paneLabels, forKey: .paneLabels)
+            try container.encodeIfPresent(payload.missingContextLabel, forKey: .missingContextLabel)
+            try container.encodeIfPresent(payload.preserveViewState, forKey: .preserveViewState)
         case .setTheme(let theme, let fontSize):
             try container.encode(theme, forKey: .theme)
             try container.encode(fontSize, forKey: .fontSize)

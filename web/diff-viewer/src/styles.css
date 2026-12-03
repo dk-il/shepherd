@@ -72,6 +72,21 @@ body {
   inset: 0;
 }
 
+/* Patch padding has no text to expand. Keep Monaco's bar and replace its controls. */
+.shepherd-missing-context .diff-hidden-lines > :is(.top, .bottom),
+.shepherd-missing-context .diff-hidden-lines .center a,
+.shepherd-missing-context .diff-hidden-lines .center > :nth-child(2) {
+  display: none !important;
+}
+
+.shepherd-missing-context .diff-hidden-lines .center {
+  align-items: center;
+}
+
+.shepherd-missing-context .diff-hidden-lines .center::after {
+  content: var(--sh-missing-context-label);
+}
+
 /* Boot / protocol errors — a blank webview is undebuggable, so say something. */
 #shepherd-error {
   position: absolute;

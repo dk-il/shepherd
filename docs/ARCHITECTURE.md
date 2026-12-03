@@ -748,7 +748,7 @@ versioned with `"v": 1`, defined in `web/diff-viewer/src/bridge/protocol.ts` (Ty
 both sides have decode tests over shared fixture JSON in `web/diff-viewer/fixtures/`.
 
 Swift → web (`postMessage` via `evaluateJavaScript("shepherd.receive(…)")`):
-- `loadFile` `{path, language, original, modified, mode: "sideBySide"|"inline", wrap, commentableLines?, paneLabels?}`
+- `loadFile` `{path, language, original, modified, mode: "sideBySide"|"inline", wrap, commentableLines?, paneLabels?, missingContextLabel?, preserveViewState?}`
   - `commentableLines` is `{left: [Int], right: [Int]}` — the 1-based lines of each document
     that came from the patch. Swift reconstructs both sides from GitHub's unified diff and
     pads the gaps between hunks with blank lines so absolute line numbers still match
@@ -759,6 +759,9 @@ Swift → web (`postMessage` via `evaluateJavaScript("shepherd.receive(…)")`):
   - `paneLabels` is `{left: String, right: String}` — what a screen reader calls each pane,
     which Monaco's default (the same sentence on both) cannot say. Sent from Swift because the
     app is localised and this bundle is not. Also optional and additive.
+  - `missingContextLabel` is localized text shown in place of the expansion controls when
+    unchanged lines are missing from the supplied documents.
+  - `preserveViewState` keeps scroll, selection and focus when context arrives for the same diff.
 - `setTheme` `{theme: "light"|"dark", fontSize}`
 - `setThreads` `{threads: [{id, line, side, resolved, outdated, comments:[{author, bodyHTML, createdAt, isAgent}]}]}`
 - `setDraftComments` `{comments: [{localID, line, side, body}]}`
@@ -1559,9 +1562,12 @@ line numbers identical to GitHub's — review threads and draft comments are anc
 line number, so an off-by-N would attach comments to the wrong lines. Because the filler is
 identical on both sides, the diff editor treats it as unchanged and never highlights it — and,
 since it is unchanged, Monaco folds it away behind its `hideUnchangedRegions` bar rather than
-drawing hundreds of blank rows between two hunks. Expanding one of those bars still shows blank
-rows, because the app never received that text; the native renderer (ADR 0034) sidesteps the
-question by walking `Reconstruction.rows`, which carries a hunk header and no padding at all.
+drawing hundreds of blank rows between two hunks. The macOS review screen reads the selected
+modified or renamed file's head blob from GitHub by SHA and caches the response (ADR 0006). The
+reconstruction checks the patch against that blob and copies unchanged text into both documents.
+The patch still supplies deleted text and commentable lines. With only a patch, Monaco labels
+missing context as unavailable. The native renderer (ADR 0034) walks `Reconstruction.rows`,
+which carries a hunk header and no padding.
 When `patch` is `nil` (binary or truncated) the webview is not created at all; a native
 `DiffUnavailableView` takes its place.
 

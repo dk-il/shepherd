@@ -528,6 +528,35 @@ public actor GitHubClient {
         )
     }
 
+    /// Reads an immutable head blob for the selected diff, using the local cache first.
+    public func diffContext(repo: RepoRef, blobSHA: String) async throws -> String? {
+        guard blobSHA.utf8.count == 40,
+              blobSHA.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+        else { return nil }
+
+        let path = "/repos/\(repo.owner)/\(repo.name)/git/blobs/\(blobSHA)"
+        let key = "diff-context:\(configuration.apiBaseURL.absoluteString)\(path)"
+        if let payload = await cache.entry(for: key)?.payload {
+            return String(data: payload, encoding: .utf8)
+        }
+        try Task.checkCancellation()
+        let response = try await performREST(
+            method: "GET",
+            path: path,
+            queryItems: [],
+            body: nil,
+            useCache: false,
+            resource: "\(repo.fullName) diff context",
+            accept: "application/vnd.github.raw+json"
+        )
+        let payload = response.body
+        guard payload.count <= 1_048_576, !payload.contains(0),
+              let text = String(data: payload, encoding: .utf8)
+        else { return nil }
+        await cache.store(ConditionalCacheEntry(payload: payload, storedAt: now()), for: key)
+        return text
+    }
+
     /// Fetches the commits of a pull request, following pagination.
     /// - Parameters:
     ///   - repo: The repository.

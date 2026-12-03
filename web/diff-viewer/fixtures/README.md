@@ -52,9 +52,7 @@ Web → Swift:
 
 ## Optional fields
 
-Three, all additive, which is why the protocol version stays 1 for every one of them.
-
-`loadFile` has two.
+These fields are additive, so the protocol version stays 1.
 
 `commentableLines`: `loadFile.valid.json` and `loadFile.valid-inline.json` omit it (which means
 "every line is commentable"), and `loadFile.valid-commentable.json` carries it.
@@ -62,6 +60,12 @@ Three, all additive, which is why the protocol version stays 1 for every one of 
 `paneLabels`: only `loadFile.valid-labels.json` carries it; omitting it leaves Monaco's own
 default aria label in place. Both shapes must decode on both sides — that is the whole point of
 an additive field.
+
+`missingContextLabel`: `loadFile.valid-commentable.json` carries the label shown when folded
+context is unavailable. Omitting it leaves Monaco's fold controls active.
+
+`preserveViewState`: `loadFile.valid-labels.json` requests that the viewer restore scroll and
+selection when adding context.
 
 `focusEditor.side`: `focusEditor.valid.json` omits it, which means the modified pane — what the
 command meant before there was another pane to ask for — and `focusEditor.valid-side.json`
