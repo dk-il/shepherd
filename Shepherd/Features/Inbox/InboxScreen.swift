@@ -135,79 +135,9 @@ struct InboxScreen: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: columnVisibility) {
-            sidebar
-                // Its ideal as its minimum: below ``railCollapseWidth`` the rail folds away rather
-                // than narrowing, so a narrower rail only ever came from the split view's first
-                // pass, which runs at the window's minimum width and left the rail at 200 pt once
-                // the list could give way too — "Braucht mein Review" cut to "Brauch…Review".
-                .navigationSplitViewColumnWidth(min: 232, ideal: 232, max: 300)
-        } content: {
-            centre
-                // Above the list header, as a top safe-area inset — the same mechanism the shortcut
-                // bar and the review session bar use, so the cards are chrome around the list
-                // rather than rows inside it, and the list keeps its own focus and key handling.
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    VStack(spacing: 0) {
-                        if let report = environment.digest.report {
-                            DigestCardView(
-                                report: report,
-                                onShow: show,
-                                onDismiss: { environment.digest.dismiss() }
-                            )
-                        }
-                        // Under the digest on the rare morning both are up: the digest is about
-                        // the night that just passed and expires by itself, while this is about a
-                        // feature and is answered once (ADR 0027's 2026-09-05 amendment). Only
-                        // over the pull requests, because it is an offer to count *their*
-                        // authors' history — an issue has no track record.
-                        if contentKind == .pullRequests, model.showsTrackRecordNotice {
-                            TrackRecordNoticeView(
-                                onAnswer: {
-                                    environment.settings.hasDismissedTrackRecordNotice = true
-                                }
-                            )
-                        }
-                    }
-                }
-                .navigationSplitViewColumnWidth(min: 380, ideal: 640)
-        } detail: {
-            panel
-                .onGeometryChange(for: CGFloat.self) {
-                    max(0, ($0.size.width / 20).rounded(.down) * 20 - Self.panelToolbarItemsWidth)
-                } action: {
-                    syncStatusWidth = $0
-                }
-                .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 480)
+        GeometryReader { geometry in
+            splitView(columnHeight: geometry.size.height)
         }
-        .navigationSplitViewStyle(.balanced)
-        .onGeometryChange(for: WidthBand.self) { WidthBand($0.size.width) } action: { band in
-            widthBand = band
-            if band == .narrow, rail == .open {
-                rail = .hiddenByWidth
-            } else if band == .wide, rail == .hiddenByWidth {
-                rail = .open
-            } else if band != .narrow, rail == .openByReader {
-                rail = .open
-            }
-        }
-        // "This view has no preferred height; take the one the window gives you."
-        //
-        // Without it, the first layout pass after sign-in proposed the split view its *ideal*
-        // height rather than the window's: measured on 2026-09-17, the split group came out
-        // 1158 pt inside a 949 pt window and centred itself at y = −46, so every column was
-        // drawn 79 pt too high — the rail's first rows over the traffic lights, the list header
-        // level with the window title. AppKit's own divider was 897 pt throughout, the correct
-        // content height, which is what says the window was right and the SwiftUI content inside
-        // it was not.
-        //
-        // It looked intermittent because nothing forced a second pass: the layout stood, wrong,
-        // until some state changed. On a cold start that was the first sweep returning, about
-        // ten seconds in — long enough to be the first thing anyone sees, and short enough that
-        // it was gone by the time it was investigated. Clicking any rail row fixed it instantly,
-        // which is the measurement that told us it was a stale pass and not content that was too
-        // tall for the window.
-        .frame(maxHeight: .infinity)
         .toolbar { toolbarContent }
         .task {
             model.intelligence = environment.intelligence
@@ -346,6 +276,61 @@ struct InboxScreen: View {
     }
 
     // MARK: - The three panes
+
+    // AppKit can reuse a scroll view's content height as the split view's minimum when
+    // an inbox notice appears. Give each column the height available below the toolbar.
+    private func splitView(columnHeight: CGFloat) -> some View {
+        NavigationSplitView(columnVisibility: columnVisibility) {
+            sidebar
+                .frame(height: columnHeight, alignment: .top)
+                // Its ideal as its minimum: below ``railCollapseWidth`` the rail folds away rather
+                // than narrowing, so a narrower rail only ever came from the split view's first
+                // pass, which runs at the window's minimum width and left the rail at 200 pt once
+                // the list could give way too — "Braucht mein Review" cut to "Brauch…Review".
+                .navigationSplitViewColumnWidth(min: 232, ideal: 232, max: 300)
+        } content: {
+            // Reserve space for notices within the column's height.
+            VStack(spacing: 0) {
+                if let report = environment.digest.report {
+                    DigestCardView(
+                        report: report,
+                        onShow: show,
+                        onDismiss: { environment.digest.dismiss() }
+                    )
+                }
+                if contentKind == .pullRequests, model.showsTrackRecordNotice {
+                    TrackRecordNoticeView(
+                        onAnswer: {
+                            environment.settings.hasDismissedTrackRecordNotice = true
+                        }
+                    )
+                }
+                centre
+            }
+            .frame(height: columnHeight, alignment: .top)
+            .navigationSplitViewColumnWidth(min: 380, ideal: 640)
+        } detail: {
+            panel
+                .frame(height: columnHeight, alignment: .top)
+                .onGeometryChange(for: CGFloat.self) {
+                    max(0, ($0.size.width / 20).rounded(.down) * 20 - Self.panelToolbarItemsWidth)
+                } action: {
+                    syncStatusWidth = $0
+                }
+                .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 480)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onGeometryChange(for: WidthBand.self) { WidthBand($0.size.width) } action: { band in
+            widthBand = band
+            if band == .narrow, rail == .open {
+                rail = .hiddenByWidth
+            } else if band == .wide, rail == .hiddenByWidth {
+                rail = .open
+            } else if band != .narrow, rail == .openByReader {
+                rail = .open
+            }
+        }
+    }
 
     /// The rail: the content-kind picker, then whichever section's facets (ADR 0032).
     private var sidebar: some View {

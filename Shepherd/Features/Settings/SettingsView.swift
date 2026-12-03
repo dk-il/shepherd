@@ -142,6 +142,7 @@ struct SettingsPage<Content: View>: View {
             content
         }
         .formStyle(.grouped)
+        .padding(.horizontal, 8)
     }
 }
 
