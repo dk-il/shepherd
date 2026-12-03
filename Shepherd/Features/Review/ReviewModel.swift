@@ -1365,15 +1365,21 @@ final class ReviewModel {
         )
     }
 
-    func loadDiffContext(for request: DiffContextRequest) async {
+    func loadDiffContext(for request: DiffContextRequest, localHead: String?) async {
         guard request == diffContextRequest, request != fullDiffContext?.request,
               let reconstruction = selectedReconstruction
         else { return }
         let restore = { (head: String) in
             reconstruction.restoringContext(from: head, additions: request.additions, deletions: request.deletions)
         }
-        let head = try? await session.github.diffContext(repo: request.repo, blobSHA: request.blobSHA)
-        guard let documents = head.flatMap(restore), !Task.isCancelled, request == diffContextRequest else { return }
+        let documents: PatchReconstructor.Reconstruction?
+        if let local = localHead.flatMap(restore) {
+            documents = local
+        } else {
+            let head = try? await session.github.diffContext(repo: request.repo, blobSHA: request.blobSHA)
+            documents = head.flatMap(restore)
+        }
+        guard let documents, !Task.isCancelled, request == diffContextRequest else { return }
         fullDiffContext = (request, documents)
     }
 

@@ -343,7 +343,7 @@ struct DelegationSettingsTab: View {
             Text(String(localized: "Local checkouts"))
         } footer: {
             SettingsNote(String(
-                localized: "A delegation runs in a git worktree of your own clone. Shepherd never clones anything itself."
+                localized: "Delegation uses your linked clone. Shepherd automatically clones unlinked repositories when you open a review."
             ))
         }
     }

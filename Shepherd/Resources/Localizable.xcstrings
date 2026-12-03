@@ -19913,12 +19913,12 @@
         }
       }
     },
-    "A delegation runs in a git worktree of your own clone. Shepherd never clones anything itself.": {
+    "Delegation uses your linked clone. Shepherd automatically clones unlinked repositories when you open a review.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Delegation läuft in einem Git-Worktree deines eigenen Clones. Shepherd klont selbst nie etwas."
+            "value": "Für die Delegation nutzt Shepherd deinen verknüpften Clone. Beim Öffnen eines Reviews klont Shepherd nicht verknüpfte Repositories automatisch."
           }
         }
       }

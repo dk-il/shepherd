@@ -151,6 +151,11 @@ struct ReviewScreen: View {
                 outboxItems = items.filter { $0.prID == prID }
             }
         }
+        .task(id: reviewWorktreeRequest) {
+            if let request = reviewWorktreeRequest {
+                _ = try? await ReviewWorktrees.shared.prepare(request)
+            }
+        }
         .task {
             model.intelligence = environment.intelligence
             // Set before `start()`, which is what kicks off the detail fetch this hooks (ADR 0019).
@@ -373,7 +378,14 @@ struct ReviewScreen: View {
             )
             .task(id: contextRequest) {
                 guard let contextRequest else { return }
-                await model.loadDiffContext(for: contextRequest)
+                var localHead: String?
+                if let request = reviewWorktreeRequest,
+                   let directory = try? await ReviewWorktrees.shared.prepare(request),
+                   !Task.isCancelled {
+                    localHead = try? await ReviewWorktrees.shared.text(blobSHA: contextRequest.blobSHA, in: directory)
+                }
+                guard !Task.isCancelled else { return }
+                await model.loadDiffContext(for: contextRequest, localHead: localHead)
             }
         } else if let path = model.selectedPath {
             DiffUnavailableView(path: path)
@@ -395,6 +407,19 @@ struct ReviewScreen: View {
     /// for the next launch.
     private var usesNativeList: Bool {
         model.settings.diffRenderer.usesNativeList(voiceOverEnabled: isVoiceOverEnabled)
+    }
+
+    private var reviewWorktreeRequest: ReviewWorktrees.Request? {
+        #if DEBUG
+        if DemoMode.isActive { return nil }
+        #endif
+        guard let summary = model.summary else { return nil }
+        return ReviewWorktrees.Request(
+            repo: summary.repo,
+            number: summary.number,
+            headOid: summary.headRefOid,
+            linkedCheckout: model.settings.localCheckoutURL(for: summary.repo)
+        )
     }
 
     /// Shown when the sweep pruned this pull request — it was merged, closed, or fell past the

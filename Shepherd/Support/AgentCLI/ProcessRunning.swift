@@ -63,8 +63,12 @@ struct SystemProcessRunner: ProcessRunning {
         attributes: .concurrent
     )
 
-    /// Creates a runner.
-    init() {}
+    private let environment: [String: String]
+
+    /// Creates a runner with optional environment overrides for its subprocesses.
+    init(environment: [String: String] = [:]) {
+        self.environment = environment
+    }
 
     func run(
         executable: URL,
@@ -77,6 +81,9 @@ struct SystemProcessRunner: ProcessRunning {
                     let process = Process()
                     process.executableURL = executable
                     process.arguments = arguments
+                    if !environment.isEmpty {
+                        process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, value in value }
+                    }
                     if let currentDirectory {
                         process.currentDirectoryURL = currentDirectory
                     }

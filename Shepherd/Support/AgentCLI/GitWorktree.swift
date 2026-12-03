@@ -314,6 +314,19 @@ struct GitWorktree: Sendable {
         )
     }
 
+    /// Adds a detached review checkout at an exact commit already in the repository.
+    func addForReview(headOid: String) async throws {
+        try ensureManaged()
+        try FileManager.default.createDirectory(
+            at: directory.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try await run(
+            ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", directory.path, headOid],
+            in: checkout,
+            label: "worktree add"
+        )
+    }
+
     /// Adds a worktree for work that does not exist yet, on its own branch.
     ///
     /// The counterpart to ``prepare(branch:headOid:)``, and the difference is the whole point of

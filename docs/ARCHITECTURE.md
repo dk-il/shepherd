@@ -1562,8 +1562,11 @@ line numbers identical to GitHub's — review threads and draft comments are anc
 line number, so an off-by-N would attach comments to the wrong lines. Because the filler is
 identical on both sides, the diff editor treats it as unchanged and never highlights it — and,
 since it is unchanged, Monaco folds it away behind its `hideUnchangedRegions` bar rather than
-drawing hundreds of blank rows between two hunks. The macOS review screen reads the selected
-modified or renamed file's head blob from GitHub by SHA and caches the response (ADR 0006). The
+drawing hundreds of blank rows between two hunks. The macOS review screen prepares a detached
+checkout at `ReviewWorktrees/<owner>/<repo>/pr-<number>-<head-sha>` under Application Support.
+It uses a linked clone when available and otherwise clones into `ReviewRepositories` using Git's
+configured credentials. The selected modified or renamed file's head blob is read from that
+worktree by SHA, with the local response cache and GitHub as fallbacks (ADR 0006). The
 reconstruction checks the patch against that blob and copies unchanged text into both documents.
 The patch still supplies deleted text and commentable lines. With only a patch, Monaco labels
 missing context as unavailable. The native renderer (ADR 0034) walks `Reconstruction.rows`,
