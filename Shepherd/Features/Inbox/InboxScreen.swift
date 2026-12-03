@@ -845,6 +845,9 @@ private struct InboxSelectionMirror: View {
             .onChange(of: model.railState) { _, state in
                 onRailChange(state)
             }
+            .onChange(of: model.activeSavedFilter) { _, _ in
+                model.refreshSavedFilter()
+            }
     }
 }
 

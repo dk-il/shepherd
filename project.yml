@@ -275,6 +275,7 @@ targets:
           - "Features/Inbox/InboxSectionText.swift"
           - "Features/Inbox/InboxSelectionAnchor.swift"
           - "Features/Inbox/RowWriteState.swift"
+          - "Features/Inbox/SavedPullRequestFilter.swift"
           - "Features/Inbox/TrackRecordFormatting.swift"
           - "Features/Inbox/TrustLanes.swift"
           - "Features/Onboarding/SignInModel.swift"

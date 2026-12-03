@@ -5,7 +5,7 @@ import ShepherdPersistence
 import SwiftUI
 
 /// The smart views in the left rail.
-enum SmartView: String, CaseIterable, Identifiable, Sendable {
+enum SmartView: String, CaseIterable, Codable, Identifiable, Sendable {
     /// Pull requests that explicitly asked for the user's review.
     case needsMyReview
     /// Pull requests the user opened.
@@ -275,7 +275,52 @@ final class InboxModel {
 
     /// The selected smart view.
     var smartView: SmartView = .needsMyReview {
+        didSet {
+            if savedFilterID == nil {
+                clampSelection()
+            } else {
+                savedFilterID = nil
+            }
+        }
+    }
+    private(set) var savedFilterID: UUID? {
         didSet { clampSelection() }
+    }
+
+    var activeSavedFilter: SavedPullRequestFilter? {
+        guard let savedFilterID else { return nil }
+        return settings.savedPullRequestFilters.first { $0.id == savedFilterID }
+    }
+
+    var scopeTitle: String {
+        activeSavedFilter?.name ?? smartView.title
+    }
+
+    func selectSavedFilter(_ filter: SavedPullRequestFilter) {
+        savedFilterID = filter.id
+    }
+
+    func saveFilter(_ filter: SavedPullRequestFilter) {
+        if let index = settings.savedPullRequestFilters.firstIndex(where: { $0.id == filter.id }) {
+            settings.savedPullRequestFilters[index] = filter
+        } else {
+            settings.savedPullRequestFilters.append(filter)
+        }
+        selectSavedFilter(filter)
+    }
+
+    func removeSavedFilter(_ filter: SavedPullRequestFilter) {
+        settings.savedPullRequestFilters.removeAll { $0.id == filter.id }
+        if savedFilterID == filter.id { savedFilterID = nil }
+    }
+
+    func refreshSavedFilter() {
+        guard savedFilterID != nil else { return }
+        if activeSavedFilter == nil {
+            savedFilterID = nil
+        } else {
+            clampSelection()
+        }
     }
     /// The selected provenance facet, if any.
     var provenanceFilter: ProvenanceFilter? {
@@ -568,7 +613,17 @@ final class InboxModel {
 
     /// The rows the centre list shows, after every rail filter.
     var filteredRows: [PullRequestSummary] {
-        allRows.filter(passesRail)
+        let matchesScope = scopeMatches
+        return allRows.filter { matchesScope($0) && passesFacets($0) }
+    }
+
+    private var scopeMatches: (PullRequestSummary) -> Bool {
+        if let activeSavedFilter { return activeSavedFilter.matches }
+        return smartView.matches
+    }
+
+    private var scopedRows: [PullRequestSummary] {
+        allRows.filter(scopeMatches)
     }
 
     /// Whether one row survives every rail filter — ``filteredRows``' predicate, on its own.
@@ -579,7 +634,10 @@ final class InboxModel {
     /// - Parameter row: The row to test.
     /// - Returns: `true` when the centre list shows it.
     private func passesRail(_ row: PullRequestSummary) -> Bool {
-        guard smartView.matches(row) else { return false }
+        scopeMatches(row) && passesFacets(row)
+    }
+
+    private func passesFacets(_ row: PullRequestSummary) -> Bool {
         if let provenanceFilter, !provenanceFilter.matches(row) { return false }
         // Case-insensitive: the rail always sets this from a row it is showing, but a
         // `shepherd://inbox?filter=repo:…` link carries whatever casing was typed.
@@ -646,7 +704,8 @@ final class InboxModel {
         return InboxSelectionAnchor.Context(
             rail: rail,
             groupBy: settings.groupBy,
-            sortOrder: settings.sortOrder
+            sortOrder: settings.sortOrder,
+            savedFilter: activeSavedFilter
         )
     }
 
@@ -693,23 +752,19 @@ final class InboxModel {
         allRows.filter(view.matches).count
     }
 
-    /// Whether any rail facet is narrowing the list.
-    ///
-    /// The one definition of "a filter is on". The header's chip and the empty state's sentence
-    /// each asked the same four-part question before, and the notice and the caught-up state
-    /// below would have been a third and a fourth spelling of it — which is three chances for
-    /// one of them to disagree with the others about whether the list on screen is the whole
-    /// list.
-    var hasActiveFilter: Bool {
-        provenanceFilter != nil || repoFilter != nil || riskFilter != nil || laneFilter != nil
+    func count(for filter: SavedPullRequestFilter) -> Int {
+        allRows.filter(filter.matches).count
     }
 
-    /// Turns every rail facet off — the one inverse of ``hasActiveFilter``.
-    ///
-    /// The header's ✕ and the empty state's "Clear filter" button both clear the same four
-    /// facets; spelling the reset out once keeps a fifth facet from being cleared by one and
-    /// forgotten by the other.
+    /// Whether a saved filter or rail facet is active.
+    var hasActiveFilter: Bool {
+        activeSavedFilter != nil || provenanceFilter != nil || repoFilter != nil
+            || riskFilter != nil || laneFilter != nil
+    }
+
+    /// Returns to the built-in view and clears the rail facets.
     func clearFilter() {
+        savedFilterID = nil
         provenanceFilter = nil
         repoFilter = nil
         riskFilter = nil
@@ -870,7 +925,7 @@ final class InboxModel {
     var provenanceFacets: [ProvenanceFacet] {
         InboxModel.stabilised(
             InboxModel.provenanceFacets(in: allRows),
-            counts: InboxModel.provenanceFacets(in: allRows.filter(smartView.matches)),
+            counts: InboxModel.provenanceFacets(in: scopedRows),
             key: \.filter,
             zero: { $0.withCount(0) }
         )
@@ -961,7 +1016,7 @@ final class InboxModel {
         guard let triage else { return [] }
         return InboxModel.stabilised(
             triage.riskFacets(for: allRows.map(\.id)),
-            counts: triage.riskFacets(for: allRows.filter(smartView.matches).map(\.id)),
+            counts: triage.riskFacets(for: scopedRows.map(\.id)),
             key: \.risk,
             zero: { TriageRiskFacet(risk: $0.risk, count: 0, classifiedCount: 0) }
         )
@@ -975,7 +1030,7 @@ final class InboxModel {
     var laneFacets: [TrustLaneFacet] {
         InboxModel.stabilised(
             TrustLaneLoader.facets(rows: allRows, snapshot: trust),
-            counts: TrustLaneLoader.facets(rows: allRows.filter(smartView.matches), snapshot: trust),
+            counts: TrustLaneLoader.facets(rows: scopedRows, snapshot: trust),
             key: \.lane,
             zero: { TrustLaneFacet(lane: $0.lane, count: 0) }
         )
@@ -992,7 +1047,7 @@ final class InboxModel {
     var repositoryFacets: [(repo: RepoRef, count: Int)] {
         InboxModel.stabilised(
             InboxModel.repositoryFacets(in: allRows),
-            counts: InboxModel.repositoryFacets(in: allRows.filter(smartView.matches)),
+            counts: InboxModel.repositoryFacets(in: scopedRows),
             key: \.repo,
             zero: { (repo: $0.repo, count: 0) }
         )
@@ -1274,6 +1329,7 @@ final class InboxModel {
         var lane: String?
         /// The keyboard cursor's pull-request id.
         var selectedID: String?
+        var savedFilterID: UUID?
 
         /// Writes a rail down.
         /// - Parameters:
@@ -1289,7 +1345,8 @@ final class InboxModel {
             repoFilter: RepoRef?,
             riskFilter: TriageVerdict.Risk?,
             laneFilter: TrustLane?,
-            selectedID: String?
+            selectedID: String?,
+            savedFilterID: UUID? = nil
         ) {
             self.smartView = smartView.rawValue
             provenance = provenanceFilter
@@ -1297,6 +1354,7 @@ final class InboxModel {
             risk = riskFilter?.rawValue
             lane = laneFilter?.rawValue
             self.selectedID = selectedID
+            self.savedFilterID = savedFilterID
         }
 
         /// The smart view the rail was on.
@@ -1320,7 +1378,8 @@ final class InboxModel {
             repoFilter: repoFilter,
             riskFilter: riskFilter,
             laneFilter: laneFilter,
-            selectedID: selectedID
+            selectedID: selectedID,
+            savedFilterID: savedFilterID
         )
     }
 
@@ -1346,6 +1405,9 @@ final class InboxModel {
         repoFilter = state.repo
         riskFilter = state.riskFacet
         laneFilter = state.laneFacet
+        if let id = state.savedFilterID, settings.savedPullRequestFilters.contains(where: { $0.id == id }) {
+            savedFilterID = id
+        }
         select(state.selectedID)
     }
 

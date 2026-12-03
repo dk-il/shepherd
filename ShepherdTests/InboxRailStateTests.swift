@@ -104,6 +104,29 @@ final class InboxRailStateTests: XCTestCase {
         }
     }
 
+    func testSavedFilterSelectionRoundTripsAndOlderRailsDecode() throws {
+        let id = UUID()
+        let state = try stored(
+            InboxModel.RailState(
+                smartView: .watched,
+                provenanceFilter: nil,
+                repoFilter: repo,
+                riskFilter: nil,
+                laneFilter: nil,
+                selectedID: "PR_1",
+                savedFilterID: id
+            )
+        )
+        XCTAssertEqual(state.savedFilterID, id)
+        XCTAssertEqual(state.view, .watched)
+        XCTAssertEqual(state.repo, repo)
+
+        let oldJSON = Data(#"{"smartView":"watched"}"#.utf8)
+        let oldState = try JSONDecoder().decode(InboxModel.RailState.self, from: oldJSON)
+        XCTAssertNil(oldState.savedFilterID)
+        XCTAssertEqual(oldState.view, .watched)
+    }
+
     /// Every provenance facet, including the one that carries an id.
     func testEveryProvenanceFacetSurvives() throws {
         for facet: ProvenanceFilter in [.humans, .bots, .agent(id: "claude-code")] {

@@ -80,7 +80,7 @@ struct InboxListView: View {
             // the row's width: one line, and first claim on the space. At 1440 pt with both
             // pickers on fixed frames, "Braucht mein Review" wrapped to two lines inside a 42 pt
             // bar and the second line was clipped.
-            Text(model.smartView.title)
+            Text(model.scopeTitle)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textStrong)
                 .lineLimit(1)
@@ -98,6 +98,8 @@ struct InboxListView: View {
 
             if let filter = activeFilterLabel {
                 ChipView(text: filter, color: Theme.accentText)
+            }
+            if model.hasActiveFilter {
                 Button {
                     model.clearFilter()
                 } label: {

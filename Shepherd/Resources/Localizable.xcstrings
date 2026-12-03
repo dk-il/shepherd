@@ -21505,6 +21505,166 @@
         }
       }
     },
+    "GitHub query": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub-Abfrage"
+          }
+        }
+      }
+    },
+    "Optional. Combines with the fields above.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Ergänzt die Filterkriterien oben."
+          }
+        }
+      }
+    },
+    "Filter synced pull requests with is:pr, is:open, draft:true, draft:false, label:, and -label:.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtere synchronisierte Pull Requests mit is:pr, is:open, draft:true, draft:false, label: und -label:."
+          }
+        }
+      }
+    },
+    "Use is:pr, is:open, draft:true, draft:false, label:, or -label:.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende is:pr, is:open, draft:true, draft:false, label: oder -label:."
+          }
+        }
+      }
+    },
+    "Add PR filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-Request-Filter hinzufügen"
+          }
+        }
+      }
+    },
+    "Any": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebig"
+          }
+        }
+      }
+    },
+    "CUSTOM FILTERS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EIGENE FILTER"
+          }
+        }
+      }
+    },
+    "Draft status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurfsstatus"
+          }
+        }
+      }
+    },
+    "Edit Filter…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter bearbeiten …"
+          }
+        }
+      }
+    },
+    "Edit PR filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-Request-Filter bearbeiten"
+          }
+        }
+      }
+    },
+    "Enter a repository as owner/repository or paste its GitHub URL.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib ein Repository als Inhaber/Repository ein oder füge seine GitHub-URL ein."
+          }
+        }
+      }
+    },
+    "GitHub username": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub-Benutzername"
+          }
+        }
+      }
+    },
+    "Ready for review": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit für das Review"
+          }
+        }
+      }
+    },
+    "Scope": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        }
+      }
+    },
+    "Title contains": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel enthält"
+          }
+        }
+      }
+    },
+    "owner/repository": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhaber/Repository"
+          }
+        }
+      }
+    },
     "All pull requests": {
       "localizations": {
         "de": {

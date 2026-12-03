@@ -119,6 +119,7 @@ enum SettingsSyncApplier {
             appearance: settings.appearance,
             inboxGroupBy: settings.groupBy,
             inboxSortOrder: settings.sortOrder,
+            savedPullRequestFilters: settings.savedPullRequestFilters,
             diffFontSize: settings.diffFontSize,
             diffWrapsLines: settings.diffWrapsLines,
             diffUsesInlineMode: settings.diffUsesInlineMode,
@@ -264,6 +265,7 @@ enum SettingsSyncApplier {
         settings.appearance = document.appearance.appearance
         settings.groupBy = document.appearance.inboxGroupBy
         settings.sortOrder = document.appearance.inboxSortOrder
+        settings.savedPullRequestFilters = document.appearance.savedPullRequestFilters
         settings.diffFontSize = document.appearance.diffFontSize
         settings.diffWrapsLines = document.appearance.diffWrapsLines
         settings.diffUsesInlineMode = document.appearance.diffUsesInlineMode

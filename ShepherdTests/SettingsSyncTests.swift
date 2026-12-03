@@ -298,6 +298,15 @@ final class SettingsSyncTests: XCTestCase {
             appearance: .dark,
             inboxGroupBy: .repository,
             inboxSortOrder: .oldestFirst,
+            savedPullRequestFilters: [
+                SavedPullRequestFilter(
+                    id: UUID(uuidString: "f4bceeba-ec33-41a7-8480-1f19ea90a95f")!,
+                    name: "My failing checks",
+                    scope: .myPullRequests,
+                    checks: .failure,
+                    query: "-label:dependencies"
+                ),
+            ],
             diffFontSize: 16,
             diffWrapsLines: true,
             diffUsesInlineMode: true,
@@ -1103,7 +1112,8 @@ final class SettingsSyncTests: XCTestCase {
             overrides: box
         )
 
-        let outcome = await SettingsSyncApplier.apply(fullDocument(), context: context)
+        let document = fullDocument()
+        let outcome = await SettingsSyncApplier.apply(document, context: context)
 
         XCTAssertEqual(settings.sweepIntervalMinutes, 7)
         XCTAssertFalse(settings.notifyOnReviewRequest)
@@ -1169,6 +1179,7 @@ final class SettingsSyncTests: XCTestCase {
         XCTAssertEqual(settings.appearance, .dark)
         XCTAssertEqual(settings.groupBy, .repository)
         XCTAssertEqual(settings.sortOrder, .oldestFirst)
+        XCTAssertEqual(settings.savedPullRequestFilters, document.appearance.savedPullRequestFilters)
         XCTAssertEqual(settings.diffFontSize, 16)
         XCTAssertTrue(settings.diffWrapsLines)
         XCTAssertTrue(settings.diffUsesInlineMode)

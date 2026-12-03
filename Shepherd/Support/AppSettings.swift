@@ -116,6 +116,7 @@ final class AppSettings {
             .object(forKey: Keys.screenshotReading) as? Bool ?? false
         self.groupBy = Self.read(defaults, Keys.groupBy, default: InboxFacet.provenance)
         self.sortOrder = Self.read(defaults, Keys.sortOrder, default: InboxSortOrder.priority)
+        self.savedPullRequestFilters = Self.readJSON(defaults, Keys.savedPullRequestFilters, default: [])
         self.defaultMergeMethod = Self.read(
             defaults,
             Keys.defaultMergeMethod,
@@ -426,6 +427,10 @@ final class AppSettings {
     /// How rows are ordered inside a section.
     var sortOrder: InboxSortOrder {
         didSet { Self.write(defaults, sortOrder, Keys.sortOrder) }
+    }
+
+    var savedPullRequestFilters: [SavedPullRequestFilter] {
+        didSet { Self.writeJSON(defaults, savedPullRequestFilters, Keys.savedPullRequestFilters) }
     }
 
     /// The pull requests the inbox has been told to stop showing.
@@ -1120,6 +1125,7 @@ final class AppSettings {
         static let screenshotReading = "intelligence.screenshotReadingEnabled"
         static let groupBy = "inbox.groupBy"
         static let sortOrder = "inbox.sortOrder"
+        static let savedPullRequestFilters = "inbox.savedPullRequestFilters"
         static let ignoredPullRequests = "inbox.ignoredPullRequests"
         static let watchedRepositories = "inbox.watchedRepositories"
         static let defaultMergeMethod = "review.defaultMergeMethod"

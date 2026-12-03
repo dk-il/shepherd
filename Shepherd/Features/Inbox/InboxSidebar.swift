@@ -4,6 +4,8 @@ import SwiftUI
 /// The left rail: smart views, the LANES facet, the RISK facet, the AGENTS facet, the
 /// REPOSITORIES facet, and the two pinned rows at the bottom — Fleet and Settings.
 struct InboxSidebar: View {
+    @State private var editingFilter: SavedPullRequestFilter?
+
     /// The inbox model.
     let model: InboxModel
     /// Opens the Settings window.
@@ -38,6 +40,7 @@ struct InboxSidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 smartViews
+                customFilters
                 laneFacet
                 riskFacet
                 agentsFacet
@@ -68,6 +71,9 @@ struct InboxSidebar: View {
                 RailSettingsRow(action: onOpenSettings)
             }
         }
+        .sheet(item: $editingFilter) { filter in
+            SavedFilterEditor(filter: filter, onSave: model.saveFilter)
+        }
     }
 
     // MARK: - Sections
@@ -79,11 +85,47 @@ struct InboxSidebar: View {
                     title: view.title,
                     systemImage: view.systemImage,
                     count: model.count(for: view),
-                    isSelected: model.smartView == view
+                    isSelected: model.activeSavedFilter == nil && model.smartView == view
                 ) {
                     model.smartView = view
                 }
                 .help(helpText(for: view))
+            }
+        }
+    }
+
+    private var customFilters: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                RailSectionHeader(title: String(localized: "CUSTOM FILTERS"))
+                Button {
+                    editingFilter = SavedPullRequestFilter()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(String(localized: "Add PR filter"))
+                .accessibilityLabel(Text("Add PR filter"))
+                .padding(.trailing, 10)
+                .padding(.bottom, 6)
+            }
+            ForEach(model.settings.savedPullRequestFilters) { filter in
+                RailRow(
+                    title: filter.name,
+                    systemImage: "line.3.horizontal.decrease.circle",
+                    count: model.count(for: filter),
+                    isSelected: model.savedFilterID == filter.id
+                ) {
+                    model.selectSavedFilter(filter)
+                }
+                .contextMenu {
+                    Button("Edit Filter…") { editingFilter = filter }
+                    Button("Remove", role: .destructive) { model.removeSavedFilter(filter) }
+                }
             }
         }
     }
@@ -496,5 +538,6 @@ struct RailRow: View {
         // The hover fill is the shared row style's, so the rail and every other clickable list
         // lighten the same way.
         .buttonStyle(RowButtonStyle(isSelected: isSelected))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

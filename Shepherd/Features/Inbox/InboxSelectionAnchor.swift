@@ -27,6 +27,7 @@ struct InboxSelectionAnchor: Equatable {
         var groupBy: InboxFacet
         /// The sort.
         var sortOrder: InboxSortOrder
+        var savedFilter: SavedPullRequestFilter? = nil
     }
 
     /// The selected pull request's node id.

@@ -512,6 +512,7 @@ struct SyncedSettingsDocument: Codable, Sendable, Equatable {
         var inboxGroupBy: InboxFacet
         /// How rows are ordered inside a section.
         var inboxSortOrder: InboxSortOrder
+        var savedPullRequestFilters: [SavedPullRequestFilter]
         /// Monaco's font size.
         var diffFontSize: Double
         /// Whether long lines wrap.
@@ -539,6 +540,7 @@ struct SyncedSettingsDocument: Codable, Sendable, Equatable {
             appearance: AppearanceSetting = .system,
             inboxGroupBy: InboxFacet = .provenance,
             inboxSortOrder: InboxSortOrder = .priority,
+            savedPullRequestFilters: [SavedPullRequestFilter] = [],
             diffFontSize: Double = 13,
             diffWrapsLines: Bool = false,
             diffUsesInlineMode: Bool = false,
@@ -549,6 +551,7 @@ struct SyncedSettingsDocument: Codable, Sendable, Equatable {
             self.appearance = appearance
             self.inboxGroupBy = inboxGroupBy
             self.inboxSortOrder = inboxSortOrder
+            self.savedPullRequestFilters = savedPullRequestFilters
             self.diffFontSize = diffFontSize
             self.diffWrapsLines = diffWrapsLines
             self.diffUsesInlineMode = diffUsesInlineMode
@@ -558,7 +561,7 @@ struct SyncedSettingsDocument: Codable, Sendable, Equatable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case appearance, inboxGroupBy, inboxSortOrder
+            case appearance, inboxGroupBy, inboxSortOrder, savedPullRequestFilters
             case diffFontSize, diffWrapsLines, diffUsesInlineMode, diffRenderer
             case showsMenuBarExtra
             case opensAgentPullRequestsOnConversation
@@ -572,6 +575,7 @@ struct SyncedSettingsDocument: Codable, Sendable, Equatable {
                 .inboxSortOrder,
                 default: InboxSortOrder.priority
             )
+            savedPullRequestFilters = container.syncedValue(.savedPullRequestFilters, default: [])
             diffFontSize = container.syncedValue(.diffFontSize, default: 13)
             diffWrapsLines = container.syncedValue(.diffWrapsLines, default: false)
             diffUsesInlineMode = container.syncedValue(.diffUsesInlineMode, default: false)
